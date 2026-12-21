@@ -40,3 +40,8 @@
 - 사용자가 NPY 헤더 건너뛰기와 백분율 출력을 적용했다. 사용자 실행 결과는 기존 회색조 실습(너비 100, 학습 1,024장, 2 epoch, 시드 42, 테스트 10,000장)에서 연속 22.56%, 이산 17.36%였다.
 - 현재 사용자 설정은 너비 1,000, 60,000장, 5 epoch, 단일 샘플 SGD 학습률 0.3, 시드 42다. 연결된 서로 다른 픽셀은 168개에서 735개로 증가했다. 파일은 추가 수정하지 않았다.
 - 프로젝트 venv에서 학습 60,000장과 테스트 10,000장의 이미지·라벨 수를 확인했다. 첫 epoch 중 160장 학습에 4.82초가 걸렸고 테스트 16장의 연속·이산 점수가 모두 유한했다. 전체 학습과 정확도 측정은 하지 않았다. 다음에는 전체 실행 시 epoch별 시간과 최종 정확도를 기록한다.
+
+## 2026-12-21 — 4th.py의 PyTorch 설치 환경 확인
+
+- research\venv(Python 3.13.3)에서 pip show torch와 import torch로 미설치를 확인했다. AMD Radeon 환경이라 CPU용 설치 방법을 안내했다. 패키지 설치와 학습은 실행하지 않았다.
+- 다음에는 research 루트에서 .\venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu 실행 후 같은 Python으로 import torch와 버전을 확인한다.
