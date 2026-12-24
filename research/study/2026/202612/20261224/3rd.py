@@ -1,0 +1,109 @@
+from dataclasses import dataclass
+from itertools import product
+from pathlib import Path
+
+import numpy as np
+import torch
+
+
+DATA_DIR = Path(__file__).resolve().parents[4] / "data"
+TRUTH = np.array(list(product((0, 1), repeat=4)), dtype=np.float32)
+
+
+@dataclass
+class Config:
+    limit: int = 60_000
+    epochs: int = 10
+    width: int = 1_000
+    seed: int = 42
+    lr: float = .03
+    batch_size: int = 128
+    
+    
+def encode(images):
+    pixels = images.reshape(-1, 784)
+    return pixels.astype(np.float32) / 255
+
+
+def basis(pixels, a, b):
+    a, b = pixels[:, a], pixels[:, b]
+    return [(1 - a) * (1 - b), (1 - a) * b, a * (1 - b), a * b]
+
+
+def scores(terms, tables):
+    votes = sum(term * tables[:, i] for i, term in enumerate(terms))
+    gates_per_class = len(tables) // 10
+    class_vote = votes.reshape(len(votes), 10, gates_per_class).sum(2)
+    return class_vote / gates_per_class ** .5
+
+
+class GateMixture:
+    parameter_per_gate = 16
+    
+    def __init__(self, weights, a, b):
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.weights = torch.nn.Parameter(torch.as_tensor(weights, device=self.device))
+        self.a = torch.as_tensor(a, device=self.device)
+        self.b = torch.as_tensor(b, device=self.device)
+        self.truth = torch.as_tensor(TRUTH, device=self.device)
+        self.optimizer = None
+    
+    def table(self, hard):
+        if hard:
+            return self.truth[self.weights.argmax(1)]
+        return self.weights.softmax(1) @ self.truth
+    
+    def forward(self, images, hard):
+        inputs = torch.as_tensor(images, device=self.device)
+        return scores(basis(inputs, self.a, self.b), self.table(hard))
+    
+    def train_batch(self, images, labels, rate):
+        if self.optimizer is None:
+            self.optimizer = torch.optim.Adam([self.weights], lr=rate)
+        self.optimizer.zero_grad()
+        target = torch.as_tensor(labels, dtype=torch.long, device=self.device)
+        loss = torch.nn.functional.cross_entropy(self.forward(images, False), target)
+        loss.backward()
+        self.optimizer.step()
+        
+    @torch.no_grad()
+    def predict(self, images, hard):
+        return self.forward(images, hard).argmax(1).cpu().numpy()
+    
+    
+def main():
+    config = Config()
+    
+    images = np.load(DATA_DIR / "train_images.npy")
+    labels = np.load(DATA_DIR / "train_labels.npy")
+    test_images = np.load(DATA_DIR / "test_images.npy")
+    test_labels = np.load(DATA_DIR / "test_labels.npy")
+    
+    rng = np.random.default_rng(config.seed)
+    a = rng.integers(784, size=config.width)
+    b = (a + rng.integers(1, 784, size=config.width)) % 784
+    parameters = rng.normal(0, .1, size=(config.width, GateMixture.parameter_per_gate))
+    model = GateMixture(parameters.astype(np.float32), a, b)
+    
+    shuffle = np.random.default_rng(config.seed)
+    for epoch in range(config.epochs):
+        order = shuffle.permutation(config.limit)
+        for s in range(0, len(labels), config.batch_size):
+            indices = order[s:s + config.batch_size]
+            inputs = encode(images[indices])
+            model.train_batch(inputs, labels[indices], config.lr)
+        print(f"epoch {epoch + 1}/{config.epochs}", flush=True)
+    
+    for hard in (False, True):
+        correct = 0
+        for s in range(0, len(test_labels), config.batch_size):
+            batch = slice(s, s + config.batch_size)
+            preds = model.predict(encode(test_images[batch]), hard)
+            correct += np.count_nonzero(preds == test_labels[batch])
+        print(f"{'discrete' if hard else 'soft'} test accuracy: {correct / len(test_labels):.2%}")
+        
+    return
+
+
+if __name__ == "__main__":
+    main()
