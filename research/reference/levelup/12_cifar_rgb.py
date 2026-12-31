@@ -13,9 +13,17 @@ from torch import nn
 from torch.nn import functional as F
 
 
-# reference와 study 양쪽에서 같은 data 폴더를 찾는다.
-ROOT = next((p for p in Path(__file__).resolve().parents if (p / "data").is_dir()), Path.cwd())
-DATA_DIR = ROOT / "data" / "cifar10"
+# 이전 로컬 경로
+# ROOT = next((p for p in Path(__file__).resolve().parents if (p / "data").is_dir()), Path.cwd())
+# DATA_DIR = ROOT / "data" / "cifar10"
+# Colab에서는 Drive를 먼저 마운트한다. 로컬에서는 파일 위쪽의 data 폴더를 찾는다.
+DRIVE_ROOT = Path("/content/drive/MyDrive/Colab Notebooks/research")
+if DRIVE_ROOT.is_dir():
+    DATA_DIR = DRIVE_ROOT / "data" / "cifar10"
+else:
+    here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+    root = next((p for p in (here, *here.parents) if (p / "data").is_dir()), Path.cwd())
+    DATA_DIR = root / "data" / "cifar10"
 TRUTH = torch.tensor(list(product((0., 1.), repeat=4)))
 
 
@@ -45,7 +53,7 @@ class Config:
     threads: int = 4
     candidates: int = 8
     fixed: bool = False  # True이면 각 목록의 첫 입력으로 고정한다.
-    save_dir: str = "runs"  # Colab에서는 마운트한 Drive의 절대 경로도 가능
+    save_dir: str = str(DRIVE_ROOT / "runs") if DRIVE_ROOT.is_dir() else "runs"
     run_name: str = "first"  # 비교 실험마다 다른 이름을 쓴다.
     resume: bool = False
     binary: bool = True  # False이면 이진화 전의 밝기 값 사용
@@ -55,6 +63,12 @@ def prepare_data():
     # 최초 1회만 공식 binary 원본을 받아 .npy 네 파일로 바꾼다.
     names = ["train_images", "train_labels", "test_images", "test_labels"]
     if all((DATA_DIR / f"{name}.npy").is_file() for name in names):
+        return
+    if DRIVE_ROOT.is_dir():
+        # Drive에는 학습 이미지만 25,000장씩 두 파일로 나눠 두었다.
+        parts = ["train_images_part1", "train_images_part2", *names[1:]]
+        if not all((DATA_DIR / f"{name}.npy").is_file() for name in parts):
+            raise FileNotFoundError(f"CIFAR-10 파일을 확인하세요. {DATA_DIR}")
         return
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     archive = DATA_DIR / "cifar-10-binary.tar.gz"
@@ -86,9 +100,18 @@ def prepare_data():
 
 
 def load_split(split, count, binary, shared=False, threshold=.5, rgb=True):
-    images = np.load(DATA_DIR / f"{split}_images.npy")
+    image_path = DATA_DIR / f"{split}_images.npy"
+    if split == "train" and not image_path.is_file():
+        # 라벨과 같은 순서로 읽는다. 작은 실습에서는 필요한 앞부분만 사용한다.
+        first = np.load(DATA_DIR / "train_images_part1.npy", mmap_mode="r")
+        second = np.load(DATA_DIR / "train_images_part2.npy", mmap_mode="r")
+        if first.shape != second.shape or first.shape != (25_000, 3, 32, 32):
+            raise ValueError("CIFAR-10 학습 이미지 두 파일의 모양을 확인하세요.")
+        images = np.concatenate((first[:count], second[:max(count - len(first), 0)]))
+    else:
+        images = np.load(image_path, mmap_mode="c")
     labels = np.load(DATA_DIR / f"{split}_labels.npy")
-    if not 1 <= count <= len(labels) or images.shape != (len(labels), 3, 32, 32):
+    if not 1 <= count <= len(labels) or images[:count].shape != (count, 3, 32, 32):
         raise ValueError(f"{split} 데이터 수와 모양을 확인하세요.")
     x = torch.from_numpy(images[:count]).float() / 255
     if not rgb:
@@ -232,7 +255,8 @@ def train_model(train, valid, cfg):
     )
     shuffle = np.random.default_rng(seed)
 
-    folder = Path(cfg.save_dir) / Path(__file__).stem / cfg.run_name
+    stage = Path(__file__).stem if "__file__" in globals() else "12_cifar_rgb"
+    folder = Path(cfg.save_dir) / stage / cfg.run_name
     folder.mkdir(parents=True, exist_ok=True)
     last, best = folder / "last.pt", folder / "best.pt"
     start, best_score = 0, -1.

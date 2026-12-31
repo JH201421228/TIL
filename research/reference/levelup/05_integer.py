@@ -10,9 +10,17 @@ from torch import nn
 from torch.nn import functional as F
 
 
-# reference와 study 양쪽에서 같은 data 폴더를 찾는다.
-ROOT = next(p for p in Path(__file__).resolve().parents if (p / "data/train_images.npy").is_file())
-DATA_DIR = ROOT / "data"
+# 이전 로컬 경로
+# ROOT = next(p for p in Path(__file__).resolve().parents if (p / "data/train_images.npy").is_file())
+# DATA_DIR = ROOT / "data"
+# Colab에서는 Drive를 먼저 마운트한다. 로컬에서는 파일 위쪽의 data 폴더를 찾는다.
+DRIVE_ROOT = Path("/content/drive/MyDrive/Colab Notebooks/research")
+if DRIVE_ROOT.is_dir():
+    DATA_DIR = DRIVE_ROOT / "data" / "mnist"
+else:
+    here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+    root = next((p for p in (here, *here.parents) if (p / "data").is_dir()), Path.cwd())
+    DATA_DIR = root / "data"
 TRUTH = torch.tensor(list(product((0., 1.), repeat=4)))
 
 
@@ -34,7 +42,7 @@ class Config:
     lr: float = .03
     threads: int = 4
     candidates: int = 8
-    save_dir: str = "runs"  # Colab에서는 마운트한 Drive의 절대 경로도 가능
+    save_dir: str = str(DRIVE_ROOT / "runs") if DRIVE_ROOT.is_dir() else "runs"
     run_name: str = "first"  # 비교 실험마다 다른 이름을 쓴다.
     resume: bool = False
     binary: bool = True  # False이면 원래의 회색조 입력
@@ -132,7 +140,8 @@ def train_model(train, valid, cfg):
     )
     shuffle = np.random.default_rng(seed)
 
-    folder = Path(cfg.save_dir) / Path(__file__).stem / cfg.run_name
+    stage = Path(__file__).stem if "__file__" in globals() else "05_integer"
+    folder = Path(cfg.save_dir) / stage / cfg.run_name
     folder.mkdir(parents=True, exist_ok=True)
     last, best = folder / "last.pt", folder / "best.pt"
     start, best_score = 0, -1.

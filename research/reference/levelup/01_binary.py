@@ -10,9 +10,17 @@ from torch import nn
 from torch.nn import functional as F
 
 
-# reference와 study 양쪽에서 같은 data 폴더를 찾는다.
-ROOT = next(p for p in Path(__file__).resolve().parents if (p / "data/train_images.npy").is_file())
-DATA_DIR = ROOT / "data"
+# 이전 로컬 경로
+# ROOT = next(p for p in Path(__file__).resolve().parents if (p / "data/train_images.npy").is_file())
+# DATA_DIR = ROOT / "data"
+# Colab에서는 Drive를 먼저 마운트한다. 로컬에서는 파일 위쪽의 data 폴더를 찾는다.
+DRIVE_ROOT = Path("/content/drive/MyDrive/Colab Notebooks/research")
+if DRIVE_ROOT.is_dir():
+    DATA_DIR = DRIVE_ROOT / "data" / "mnist"
+else:
+    here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+    root = next((p for p in (here, *here.parents) if (p / "data").is_dir()), Path.cwd())
+    DATA_DIR = root / "data"
 TRUTH = torch.tensor(list(product((0., 1.), repeat=4)))
 
 

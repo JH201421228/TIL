@@ -36,7 +36,7 @@
 
 ## 5주 · 32×32 컬러 사진으로 옮기기
 
-1. **데이터 확인** · [토론토대 공식 CIFAR-10](https://www.cs.toronto.edu/~kriz/cifar.html)의 학습 50,000장 중 45,000장은 학습, 5,000장은 검증에 쓴다. 테스트 10,000장은 설정을 고른 후에만 평가한다. 11과 12는 최초 실행 시 원본이 필요하면 내려받고 `data/cifar10/`에 [N, 3, 32, 32] 이미지와 라벨을 .npy로 저장한다. 기존 MNIST 파일은 유지된다.
+1. **데이터 확인** · [토론토대 공식 CIFAR-10](https://www.cs.toronto.edu/~kriz/cifar.html)의 학습 50,000장 중 45,000장은 학습, 5,000장은 검증에 쓴다. 테스트 10,000장은 설정을 고른 후에만 평가한다. 로컬에서 11과 12는 최초 실행 시 원본이 필요하면 내려받고 `data/cifar10/`에 [N, 3, 32, 32] 이미지와 라벨을 .npy로 저장한다. 기존 MNIST 파일은 유지된다.
 2. **회색조** · [11_cifar_gray.py](levelup/11_cifar_gray.py)의 `load_split`에서 R·G·B를 밝기 하나로 바꾼다. 먼저 `binary=False`로 동작을 확인한다. 입력 크기가 바뀌면서 5×5 패치 수가 12×12에서 14×14로, 풀링 결과가 6×6에서 7×7로 변한다.
 3. **RGB** · [12_cifar_rgb.py](levelup/12_cifar_rgb.py)의 `rgb=False`로 11과 같은 결과를 확인한 뒤 `True`로 바꾼다. `patches`가 같은 위치의 채널을 모으므로 한 패치에서 선택 가능한 값은 25개에서 75개로 늘어난다. 여전히 한 게이트가 고르는 실제 입력은 두 개다.
 4. **검산** · `rgb`와 `binary`를 각각 켜고 끈 네 조건을 같은 시드로 비교한다. 기본 임계값은 0.5다. 이진 RGB는 픽셀당 3비트, 이진 회색조는 1비트다. 이산 검증 정확도와 연속 평가와의 차이를 적는다. RGB에서 정수 추론을 할 때도 채널 순서가 일치하는지 확인한다.
@@ -58,12 +58,17 @@
 | 선택 2주 | [09 CNN](09_cnn.md)에서 합성곱·풀링을 따라 쓴다. 별도로 `Conv → ReLU → Pool` 두 블록과 선형 분류기만 둔 CNN을 만든 뒤 [10 잔차 연결](10_residual.md)을 실험한다. | 28→14→7 텐서 크기와 채널 수를 손으로 계산하고, 같은 데이터에서 혼합 모델과 일반 CNN을 비교한다. |
 | 선택 3주 | [11 증강과 스케줄](11_augment.md)에서 증강, AdamW, cosine을 하나씩 비교한다. GPU 프로파일링 후 AMP를 시험한다. 여유가 있으면 [12 앙상블](12_ensemble.md)을 추가한다. | 단일 모델과 앙상블의 검증 정확도, 추론 시간, 메모리, 오분류 사례를 비교한다. 순수 논리 게이트 결과와 별도 표를 쓴다. |
 
-## 부록 B · Colab GPU
+## 부록 B · 웹 Colab과 날짜별 실습
 
-1. VS Code에서 [colab_gate.ipynb](../colab_gate.ipynb) 탭을 연다. **노트북 본문 위 도구 모음의 맨 오른쪽**에 있는 **커널 선택(Select Kernel)** 또는 현재 커널 이름을 클릭한다. 보이지 않으면 노트북을 클릭하고 **Ctrl+Shift+P**를 눌러 **Notebook: Select Notebook Kernel** 또는 **커널 선택**을 검색한다. **다른 커널 선택(Select Another Kernel)**이 보이면 들어간 뒤 **Colab → New Colab Server**에서 GPU를 선택한다. 요청이 뜨면 Google 인증을 마친다. [Google 공식 가이드](https://github.com/googlecolab/colab-vscode/wiki/User-Guide)
-2. 탐색기에서 `data/mnist.npz`와 실행할 파일 하나를 각각 **Upload to Colab**으로 올린다. 첫 기본 파일은 `reference/levelup/01_binary.py`다. 서버 `/content` 바로 아래에 두 파일이 있어야 한다. [공식 사용법](https://github.com/googlecolab/colab-vscode/wiki/User-Guide#uploading-files-to-colab-servers)
-3. 노트북의 `REL`을 올린 파일의 프로젝트 내 상대 경로로 맞추고 전체 실행한다. GPU 이름·계산 결과, 파일 해시와 설정을 확인한다. `RUN_TRAINING=True`로 바꾸고 다시 실행하면 학습한다. 파일을 고치면 다시 전송한다. 5주차는 MNIST 원본 없이 .py만 전송한다. 예를 들어 `REL = Path("reference/levelup/12_cifar_rgb.py")`로 쓰면 CIFAR-10을 자동으로 준비한다.
-4. [런타임은 종료될 수 있다](https://research.google.com/colaboratory/faq.html). 03부터 장기 학습 전 `Colab: Mount Google Drive to Server...`로 Drive를 연결하고 `save_dir`을 실제 마운트된 경로(예: `/content/drive/MyDrive/gate-runs`)로 지정한다. 로그인이나 Drive 연결이 자동으로 이루어지지는 않는다.
+공통 폴더는 내 드라이브의 `Colab Notebooks/research`다. 웹 Colab에서는 아래 순서로 공부한다.
+
+1. **오늘 실습 만들기** · [study_today.ipynb](../study_today.ipynb)를 Colab으로 열고 `STEP = 1`을 원하는 번호(1~12)로 설정한다. 전체 실행하고 요청이 뜨면 Drive 연결을 허용한다. 한국 날짜 기준으로 `study/연도/연월/연월일/`에 해당 단계의 노트북이 복사된다. 같은 날 같은 번호의 사본이 있으면 보존한다. 이 노트북은 실행한 날에만 폴더를 만든다.
+2. **코드 작성** · 출력된 경로에서 사본을 열고 코드를 바꾼다. `reference/levelup`의 원본과 사본은 독립적이다. 첫 셀에서 Drive를 연결한다. 모든 날짜가 같은 `data/mnist` 또는 `data/cifar10`을 읽으므로 이미지를 복사할 필요가 없다. CIFAR-10 학습 이미지 두 조각은 파일 번호 순서로 이어 읽는다.
+3. **짧은 확인** · `QUICK=True`로 모두 실행한다. 01은 학습 1,024장·테스트 256장, 이후에는 학습 768장·검증 256장이다. 2 epoch 중 마지막 1회에 STE를 적용한다. 짧은 실습의 체크포인트는 임시 폴더에서만 사용한다.
+4. **전체 학습** · GPU 런타임에서 `QUICK=False`로 바꾼다. 03부터 `runs/단계명/실험명`에 최고 모델과 재개 상태가 남는다. 서로 다른 날짜에도 같은 실험을 이어갈 수 있도록 결과 경로에는 날짜가 자동으로 붙지 않는다. 새 실험은 `run_name`에 날짜나 조건을 적고, 이어서 실행할 때만 같은 설정으로 `resume=True`를 쓴다.
+5. **.py로 실행할 때** · [colab_gate.ipynb](../colab_gate.ipynb)의 `REL`을 Drive에 있는 .py의 프로젝트 상대 경로로 지정한다. 처음에는 `RUN_TRAINING=False`로 파일을 확인하고, 실제 학습은 `True`로 실행한다. 이전의 직접 업로드 방식은 새 런타임에서 `USE_DRIVE=False`로 선택한다. VS Code에서는 [공식 Colab 확장](https://github.com/googlecolab/colab-vscode/wiki/User-Guide)으로 GPU를 선택할 수 있다.
+
+로컬과 Drive 파일은 자동 동기화되지 않는다. PC에서 직접 실행하는 .py는 기존의 `research/data`와 `research/data/cifar10`을 사용한다. 노트북에서 데이터 경로를 찾지 못하면 현재 연결한 Google 계정과 프로젝트 폴더 이름을 먼저 확인한다.
 
 ## 실험 한 건의 기록 양식
 

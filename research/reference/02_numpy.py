@@ -7,7 +7,16 @@ from pathlib import Path
 import numpy as np
 
 
-DATA_DIR = Path(__file__).resolve().parents[4] / "data"
+# 이전 로컬 경로
+# DATA_DIR = Path(__file__).resolve().parents[4] / "data"
+# Colab에서는 Drive를 먼저 마운트한다. 로컬에서는 파일 위쪽의 data 폴더를 찾는다.
+DRIVE_ROOT = Path("/content/drive/MyDrive/Colab Notebooks/research")
+if DRIVE_ROOT.is_dir():
+    DATA_DIR = DRIVE_ROOT / "data" / "mnist"
+else:
+    here = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+    root = next((p for p in (here, *here.parents) if (p / "data").is_dir()), Path.cwd())
+    DATA_DIR = root / "data"
 TRUTH = np.array(list(product((0, 1), repeat=4)), dtype=np.float32)
 
 

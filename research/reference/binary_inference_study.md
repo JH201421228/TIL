@@ -87,7 +87,7 @@ prediction = counts.argmax(1)
 ## 직접 실행할 때
 
 - `research/reference`는 참고 자료를 두는 곳이고, `research/study`는 직접 따라 쓰는 곳이다.
-- `reference`에서 바로 실행할 때는 각 파일의 데이터 경로를 `DATA_DIR = Path(__file__).resolve().parents[1] / "data"`로 맞춘다. `study/2026/202612/날짜/`에 작성할 때는 기존 `parents[4]`가 맞다.
+- PC에서는 상위의 `data`를 찾는다. Colab에서 Drive를 마운트한 뒤에는 `Colab Notebooks/research/data/mnist`를 사용한다.
 - `Config`에서 `binary: bool = True`로 설정한다. 밝기를 255로 나눈 값이 0.25 이상이면 1이다. 원본 정수 밝기로는 64부터 1이다.
 - 평가 결과 중 `discrete test accuracy`를 우선 확인한다. `binary`는 입력 형식, `hard`는 게이트와 연결의 선택 방법을 정한다.
 - 06의 STE는 이산 선택으로 순전파하고 연속 함수의 미분을 빌려 역전파한다. 가중치 갱신과 Adam에는 여전히 실수가 필요하다.

@@ -32,19 +32,19 @@
 
 ```bat
 call venv\Scripts\activate.bat
-cd study\2026\202612\20261226
+cd reference
 python 00_baseline.py
 ```
 
 PowerShell에서 이미 `research/study`에 있다면 아래처럼 가상환경 인터프리터를 직접 지정해도 된다.
 
 ```powershell
-..\venv\Scripts\python.exe .\2026\202612\20261226\01_vanilla.py
+..\venv\Scripts\python.exe ..\reference\01_vanilla.py
 ```
 
 검증 환경은 Python 3.13.3, NumPy 2.5.2, PyTorch 2.16.0+cpu다. 01은 표준 라이브러리, 02는 NumPy, 나머지는 NumPy와 PyTorch를 쓴다. PyTorch 파일은 CUDA를 쓸 수 있으면 자동 선택한다. 학습한 가중치는 프로세스 안에만 보관한다.
 
-모든 파일이 자신의 위치를 기준으로 `research/data`에서 다음 네 배열을 읽는다. `mnist.npz`는 보관용이다. 파일을 옮기면 상단 `DATA_DIR`을 확인한다.
+이 폴더의 MNIST 예제는 로컬에서는 `research/data`, Colab에서 Drive를 마운트하면 `/content/drive/MyDrive/Colab Notebooks/research/data/mnist`에서 네 배열을 읽는다. `mnist.npz`는 보관용이다. 파일을 옮기면 상단 `DATA_DIR`을 확인한다.
 
 | 구분 | 이미지 | 정답 |
 |---|---|---|
